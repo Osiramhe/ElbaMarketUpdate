@@ -1,8 +1,9 @@
 <?php
 include "db-conn.php";
-$id=$_GET['id'];
-$sql = "SELECT * FROM farmproduce WHERE product_id = '$id'";
-$result = mysqli_query($conn, $sql);
+$id = isset($_GET['id']) ? $_GET['id'] : '';
+$sql = "SELECT * FROM farmproduce WHERE product_id = ?";
+$sqlParams = array($id);
+$result = db_query($conn, $sql, $sqlParams);
 
 while($row = mysqli_fetch_array($result))
     {
@@ -27,9 +28,7 @@ function test_input($data) {
   $data = htmlspecialchars($data);
   return $data;
 }
-if(empty($_SESSION)){ // if the session not yet started
-   session_start();
-}
+start_secure_session();
 //Refill category database
 $sqlGenre1 = "SELECT * FROM farmproduce";
 $resultGenre1 = $conn->query($sqlGenre1);
@@ -39,15 +38,17 @@ if ($resultGenre1->num_rows > 0) {
     while($rowGenre1 = $resultGenre1->fetch_assoc()) {
         $genre1 = $rowGenre1["category"];
         // check if the category already exist in category database
-        $sqlGenre1New = "SELECT * FROM category WHERE category_name = '$genre1'";
-        $resultGenre1New = $conn->query($sqlGenre1New);
+        $sqlGenre1New = "SELECT * FROM category WHERE category_name = ?";
+        $sqlGenre1NewParams = array($genre1);
+        $resultGenre1New = db_query($conn, $sqlGenre1New, $sqlGenre1NewParams);
         if ($resultGenre1New->num_rows > 0) {
             
         }else{
             $sqlInsertGenre1 = "INSERT INTO category (category_name,category_value)
-            VALUES ('$genre1','$genre1')";
+            VALUES (?,?)";
+            $sqlInsertGenre1Params = array($genre1, $genre1);
 
-            if ($conn->query($sqlInsertGenre1) === TRUE) {
+            if (db_query($conn, $sqlInsertGenre1, $sqlInsertGenre1Params) === TRUE) {
             } else {
             }
         }
@@ -85,16 +86,17 @@ function fillCategory ($conn){
             </li>
         ';
         while($row = $result->fetch_assoc()) {
-            $sqlUpload = "SELECT count(category) FROM farmproduce WHERE category = '".$row["category_name"]."'";
-            $resultUpload = $conn->query($sqlUpload);
+            $sqlUpload = "SELECT count(category) FROM farmproduce WHERE category = ?";
+            $sqlUploadParams = array($row["category_name"]);
+            $resultUpload = db_query($conn, $sqlUpload, $sqlUploadParams);
             while ($rowOut = mysqli_fetch_array($resultUpload)){
                 $output = $rowOut["count(category)"];
             }
             $outputGenres .= '
                 <li class="p-b-5">
-                    <button class="cat flex-sb-m flex-w txt-s-101 cl6 hov-cl10 trans-04 p-tb-3" style="width:100%" data-filter=".'.$row["category_value"].'">
+                    <button class="cat flex-sb-m flex-w txt-s-101 cl6 hov-cl10 trans-04 p-tb-3" style="width:100%" data-filter=".'.e($row["category_value"]).'">
                         <span class="m-r-10">
-                            '.$row["category_name"].'
+                            '.e($row["category_name"]).'
                         </span>
 
                         <span>
@@ -129,24 +131,24 @@ function fillProduct ($conn){
 						<!-- Block1 -->
 						<div class="block1">
 							<div class="block1-bg wrap-pic-w bo-all-1 bocl12 hov3 trans-04">
-								<img src="admin/pages/uploads/'.$row["image"].'" class="p-img" alt="IMG">
+								<img src="admin/pages/uploads/'.e($row["image"]).'" class="p-img" alt="IMG">
 
 								<div class="block1-content flex-col-c-m p-b-46">
-									<a href="product-single.php?id='.$row['product_id'].'" class="txt-m-103 cl3 txt-center hov-cl10 trans-04 js-name-b2">
-										'.$row["name"].'
+									<a href="product-single.php?id='.e($row['product_id']).'" class="txt-m-103 cl3 txt-center hov-cl10 trans-04 js-name-b2">
+										'.e($row["name"]).'
 									</a>
 
 									<span class="block1-content-more txt-m-104 cl9 p-t-21 trans-04">
-										&#8358 '.$row['price'].' per '.$row['packaging'].'kg
+										&#8358 '.e($row['price']).' per '.e($row['packaging']).'kg
 									</span>
 
 									<div class="block1-wrap-icon flex-c-m flex-w trans-05">
-										<a href="product-single.php?id='.$row['product_id'].'" class="block1-icon flex-c-m wrap-pic-max-w">
+										<a href="product-single.php?id='.e($row['product_id']).'" class="block1-icon flex-c-m wrap-pic-max-w">
 											<img src="images/icons/icon-view.png" alt="ICON">
 										</a>
                                         <form action="" method="post" enctype="multipart/form-data">
-                                            <input type="text" name="otherID" value="'.$row['product_id'].'" style="display:none">
-                                            <button type="submit"  name="submitOther" href="product-single.php?id2='.$row['product_id'].'" class="block1-icon flex-c-m wrap-pic-max-w js-addcart-b2">
+                                            <input type="text" name="otherID" value="'.e($row['product_id']).'" style="display:none">
+                                            <button type="submit"  name="submitOther" href="product-single.php?id2='.e($row['product_id']).'" class="block1-icon flex-c-m wrap-pic-max-w js-addcart-b2">
                                                 <img src="images/icons/icon-cart.png" alt="ICON">
                                             </button>    
                                         </form>
@@ -177,17 +179,17 @@ function fillVegSpecial ($conn){
             $outputGenres .= '
             
                 <li class="flex-w flex-sb-t p-b-30">
-                    <a href="product-single.php?id='.$row['product_id'].'" class="size-w-50 wrap-pic-w bo-all-1 bocl12 hov8 trans-04">
-                        <img src="admin/pages/uploads/'.$row["image"].'" alt="IMG" class="ps-img">
+                    <a href="product-single.php?id='.e($row['product_id']).'" class="size-w-50 wrap-pic-w bo-all-1 bocl12 hov8 trans-04">
+                        <img src="admin/pages/uploads/'.e($row["image"]).'" alt="IMG" class="ps-img">
                     </a>
 
                     <div class="size-w-51 flex-col-l p-t-12">
                         <a href="product-single.php" class="txt-m-103 cl3 hov-cl10 trans-04 p-b-12">
-                            '.$row["name"].'
+                            '.e($row["name"]).'
                         </a>
 
                         <span class="txt-m-104 cl9">
-                            &#8358 '.$row['price'].' per '.$row['packaging'].'kg
+                            &#8358 '.e($row['price']).' per '.e($row['packaging']).'kg
                         </span>
                     </div>
                 </li>
@@ -212,20 +214,20 @@ function fillTubSpecial ($conn){
 
             $outputGenres .= '
                 <!-- item product2 -->
-                <a href="product-single.php?id='.$row['product_id'].'" class="flex-w flex-str size-h-1 bo-all-1 bocl12 hov3 trans-04 m-b-30">
+                <a href="product-single.php?id='.e($row['product_id']).'" class="flex-w flex-str size-h-1 bo-all-1 bocl12 hov3 trans-04 m-b-30">
                     <div class="size-w-6 flex-c-m wrap-pic-max-s">
-                        <img src="admin/pages/uploads/'.$row["image"].'" alt="IMG" class="ps-img">
+                        <img src="admin/pages/uploads/'.e($row["image"]).'" alt="IMG" class="ps-img">
                     </div>
 
                     <div class="size-w-7 flex-col-m p-l-30 p-tb-15 p-r-15 p-l-0-ssm">
                         <span class="txt-m-103 cl3">
-                            '.$row["name"].'
+                            '.e($row["name"]).'
                         </span>
 
                         <div class="how-line1 m-t-14 m-b-19"></div>
 
                         <span class="txt-m-104 cl9">
-                            &#8358 '.$row['price'].' per '.$row['packaging'].'kg
+                            &#8358 '.e($row['price']).' per '.e($row['packaging']).'kg
                         </span>
                     </div>
                 </a>
@@ -250,20 +252,20 @@ function fillGrainsSpecial ($conn){
 
             $outputGenres .= '
                 <!-- item product2 -->
-                <a href="product-single.php?id='.$row['product_id'].'" class="flex-w flex-str size-h-1 bo-all-1 bocl12 hov3 trans-04 m-b-30">
+                <a href="product-single.php?id='.e($row['product_id']).'" class="flex-w flex-str size-h-1 bo-all-1 bocl12 hov3 trans-04 m-b-30">
                     <div class="size-w-6 flex-c-m wrap-pic-max-s">
-                        <img src="admin/pages/uploads/'.$row["image"].'" alt="IMG" class="ps-img">
+                        <img src="admin/pages/uploads/'.e($row["image"]).'" alt="IMG" class="ps-img">
                     </div>
 
                     <div class="size-w-7 flex-col-m p-l-30 p-tb-15 p-r-15 p-l-0-ssm">
                         <span class="txt-m-103 cl3">
-                            '.$row["name"].'
+                            '.e($row["name"]).'
                         </span>
 
                         <div class="how-line1 m-t-14 m-b-19"></div>
 
                         <span class="txt-m-104 cl9">
-                            &#8358 '.$row['price'].' per '.$row['packaging'].'kg
+                            &#8358 '.e($row['price']).' per '.e($row['packaging']).'kg
                         </span>
                     </div>
                 </a>
@@ -331,30 +333,19 @@ function count_spices ($conn){
 <?php
 function fillCart ($conn){
     $outputGenres = '';
-    // -- Get ip details
-    if(!isset($_SESSION['user_id'])) { //if not yet logged in
-        if(!empty($_SERVER['HTTP_CLIENT_IP'])){
-            //ip from share internet
-            $ip = $_SERVER['HTTP_CLIENT_IP'];
-        }elseif(!empty($_SERVER['HTTP_X_FORWARDED_FOR'])){
-            //ip pass from proxy
-            $ip = $_SERVER['HTTP_X_FORWARDED_FOR'];
-        }else{
-
-            $ip = $_SERVER['REMOTE_ADDR'];
-        }
-    }else{
-        $ip = $_SESSION['user_id'];
-    }
-    $sql = "SELECT * FROM addCart WHERE address = '$ip'";
-    $result = $conn->query($sql);
+    // -- Whose cart is this?
+    $ip = cart_owner();
+    $sql = "SELECT * FROM addCart WHERE address = ?";
+    $sqlParams = array($ip);
+    $result = db_query($conn, $sql, $sqlParams);
     $total =0;
     if ($result->num_rows > 0) {
         // output data of each row
         while($row = $result->fetch_assoc()) {
             $beat_id = $row["p_id"];
-            $sqlImage = "SELECT * FROM farmproduce WHERE product_id = '$beat_id'";
-            $resultImage = $conn->query($sqlImage);
+            $sqlImage = "SELECT * FROM farmproduce WHERE product_id = ?";
+            $sqlImageParams = array($beat_id);
+            $resultImage = db_query($conn, $sqlImage, $sqlImageParams);
 
             if ($resultImage->num_rows > 0) {
                 // output data of each row
@@ -366,20 +357,20 @@ function fillCart ($conn){
 							<div class="flex-w flex-str m-b-25">
 								<div class="size-w-15 flex-w flex-t">
 									<a href="product-single.php" class="wrap-pic-w bo-all-1 bocl12 size-w-16 hov3 trans-04 m-r-14">
-										<img src="admin/pages/uploads/'.$image.'" alt="PRODUCT">
+										<img src="admin/pages/uploads/'.e($image).'" alt="PRODUCT">
 									</a>
 
 									<div class="size-w-17 flex-col-l">
 										<a href="product-single.php" class="txt-s-108 cl3 hov-cl10 trans-04">
-											'.$row["p_name"].'
+											'.e($row["p_name"]).'
 										</a>
 
 										<span class="txt-s-101 cl9">
-											&#8358 '.$row["price"].'
+											&#8358 '.e($row["price"]).'
 										</span>
 
 										<span class="txt-s-109 cl12">
-											x'.$row["quantity"].'
+											x'.e($row["quantity"]).'
 										</span>
 									</div>
 								</div>
@@ -394,23 +385,11 @@ function fillCart ($conn){
 //Total prices
 function total ($conn){
     $outputGenres = '';
-    // -- Get ip details
-    if(!isset($_SESSION['user_id'])) { //if not yet logged in
-        if(!empty($_SERVER['HTTP_CLIENT_IP'])){
-            //ip from share internet
-            $ip = $_SERVER['HTTP_CLIENT_IP'];
-        }elseif(!empty($_SERVER['HTTP_X_FORWARDED_FOR'])){
-            //ip pass from proxy
-            $ip = $_SERVER['HTTP_X_FORWARDED_FOR'];
-        }else{
-
-            $ip = $_SERVER['REMOTE_ADDR'];
-        }
-    }else{
-        $ip = $_SESSION['user_id'];
-    }
-    $sql = "SELECT SUM(price) FROM addCart WHERE address = '$ip'";
-    $result = $conn->query($sql);
+    // -- Whose cart is this?
+    $ip = cart_owner();
+    $sql = "SELECT SUM(price) FROM addCart WHERE address = ?";
+    $sqlParams = array($ip);
+    $result = db_query($conn, $sql, $sqlParams);
     if ($result->num_rows > 0) {
         // output data of each row
         while($row = $result->fetch_assoc()) {
@@ -424,23 +403,11 @@ function total ($conn){
 //Count all cart
 function count_cart ($conn){
     $output = '';
-    // -- Get ip details
-    if(!isset($_SESSION['user_id'])) { //if not yet logged in
-        if(!empty($_SERVER['HTTP_CLIENT_IP'])){
-            //ip from share internet
-            $ip = $_SERVER['HTTP_CLIENT_IP'];
-        }elseif(!empty($_SERVER['HTTP_X_FORWARDED_FOR'])){
-            //ip pass from proxy
-            $ip = $_SERVER['HTTP_X_FORWARDED_FOR'];
-        }else{
-
-            $ip = $_SERVER['REMOTE_ADDR'];
-        }
-    }else{
-        $ip = $_SESSION['user_id'];
-    }
-    $sqlBeat = "SELECT count(p_name) FROM addCart WHERE address = '$ip'";
-    $resultBeat = $conn->query($sqlBeat);
+    // -- Whose cart is this?
+    $ip = cart_owner();
+    $sqlBeat = "SELECT count(p_name) FROM addCart WHERE address = ?";
+    $sqlBeatParams = array($ip);
+    $resultBeat = db_query($conn, $sqlBeat, $sqlBeatParams);
     while ($row = mysqli_fetch_array($resultBeat)){
         $output .= $row["count(p_name)"];
     }
@@ -516,7 +483,7 @@ function count_cart ($conn){
 								<div class="main-frame">
 									<div class="wrap-main-pic">
 										<div class="main-pic">
-											<img src="admin/pages/uploads/<?php echo $D_image; ?>" alt="IMG-SLIDE">
+											<img src="admin/pages/uploads/<?php echo e($D_image); ?>" alt="IMG-SLIDE">
 										</div>
 									</div>
 								</div>
@@ -529,12 +496,12 @@ function count_cart ($conn){
 					<div class="p-l-70 p-t-35 p-l-0-lg">
 						<h4 class="js-name2 txt-l-104 cl3 p-b-16">
 							<?php
-                                echo $D_name;
+                                echo e($D_name);
                             ?>
 						</h4>
 
 						<span class="txt-m-117 cl9">
-                            &#8358 <?php echo $D_price;?>
+                            &#8358 <?php echo e($D_price); ?>
 						</span>
 
 						<div class="flex-w flex-m p-t-55 p-b-30">
@@ -544,7 +511,7 @@ function count_cart ($conn){
 
 								<input class="txt-m-102 cl6 txt-center num-product" type="number" name="num-product" value="1">
 								<div class="btn-num-product-up flex-c-m fs-16"></div>
-                                <input type="text" value="<?php echo $D_productID;?>" name="productID" style="display:none">
+                                <input type="text" value="<?php echo e($D_productID); ?>" name="productID" style="display:none">
 							</div>
 
 							<button type="submit" name="submitCart" class="flex-c-m txt-s-103 cl0 bg10 size-a-2 hov-btn2 trans-04 m-b-30 js-addcart2">
@@ -559,7 +526,7 @@ function count_cart ($conn){
 
 							<span class="cl9">
                                 <?php
-                                    echo $D_category;
+                                    echo e($D_category);
                                 ?> 
 							</span>
 						</div>
@@ -585,7 +552,7 @@ function count_cart ($conn){
 					<div class="tab-pane fade show active" id="description" role="tabpanel">
 						<div class="p-t-30">
 							<p class="txt-s-112 cl9">
-                                <?php echo $D_description;?>
+                                <?php echo e($D_description); ?>
 							</p>
 						</div>
 					</div>
@@ -599,7 +566,7 @@ function count_cart ($conn){
 								</span>
 
 								<span class="cl9 size-w-55">
-									<?php echo $D_packaging;?> kg
+									<?php echo e($D_packaging); ?> kg
 								</span>
 							</li>
 
@@ -662,7 +629,7 @@ function count_cart ($conn){
 	
 
 <!--===============================================================================================-->	
-	<script src="vendor/jquery/jquery-3.2.1.min.js"></script>
+	<script src="vendor/jquery/jquery-3.7.1.min.js"></script>
 <!--===============================================================================================-->
 	<script src="vendor/animsition/js/animsition.min.js"></script>
 <!--===============================================================================================-->
@@ -694,17 +661,17 @@ function count_cart ($conn){
 <!--===============================================================================================-->
     
 <?php
-if(empty($_SESSION)){ // if the session not yet started
-   session_start();
-}
+start_secure_session();
 
 /* add to cart */
 if(isset($_POST['submitCart'])){
     $id=$_POST['productID'];
-    $Quantity=$_POST['num-product'];
+    $Quantity=clean_quantity($_POST['num-product']);
+    $D_name = $D_price = null;
     // Get upload details
-    $sqlProduct = "SELECT * FROM farmproduce WHERE product_id = '$id'";
-    $result = mysqli_query($conn, $sqlProduct);
+    $sqlProduct = "SELECT * FROM farmproduce WHERE product_id = ?";
+    $sqlProductParams = array($id);
+    $result = db_query($conn, $sqlProduct, $sqlProductParams);
 
     while($row = mysqli_fetch_array($result))
         {
@@ -714,26 +681,14 @@ if(isset($_POST['submitCart'])){
     // -- Get product details
 
     // Insert into cart table
-    // -- Get ip details
-    if(!isset($_SESSION['user_id'])) { //if not yet logged in
-        if(!empty($_SERVER['HTTP_CLIENT_IP'])){
-            //ip from share internet
-            $ip = $_SERVER['HTTP_CLIENT_IP'];
-        }elseif(!empty($_SERVER['HTTP_X_FORWARDED_FOR'])){
-            //ip pass from proxy
-            $ip = $_SERVER['HTTP_X_FORWARDED_FOR'];
-        }else{
-
-            $ip = $_SERVER['REMOTE_ADDR'];
-        }
-    }else{
-        $ip = $_SESSION['user_id'];
-    }
+    // -- Whose cart is this?
+    $ip = cart_owner();
     date_default_timezone_set("Africa/Lagos");
     $time = date("h:i:sa");
     $date = date("Y.m.d");
-    $sqlCart2 = "INSERT INTO addcart(p_name,p_id,address,price,quantity,date,time) VALUES ('$D_name','$id','$ip','$D_price','$Quantity','$date','$time')";
-    if ($conn->query($sqlCart2) === TRUE) {
+    $sqlCart2 = "INSERT INTO addcart(p_name,p_id,address,price,quantity,date,time) VALUES (?,?,?,?,?,?,?)";
+    $sqlCart2Params = array($D_name, $id, $ip, $D_price, $Quantity, $date, $time);
+    if ($D_name !== null && db_query($conn, $sqlCart2, $sqlCart2Params) === TRUE) {
         echo "
             <script>
                 $(function(){
@@ -748,7 +703,7 @@ if(isset($_POST['submitCart'])){
             </script>
         ";
     } else {
-        echo "Error: " . $sqlCart . "<br>" . $conn->error;
+        echo "Something went wrong. Please try again later.";
     }
 
 }
@@ -756,16 +711,16 @@ if(isset($_POST['submitCart'])){
 ?>
     
 <?php
-if(empty($_SESSION)){ // if the session not yet started
-   session_start();
-}
+start_secure_session();
 
 /* add to cart */
 if(isset($_POST['submitOther'])){
     $id=$_POST['otherID'];
+    $D_name = $D_price = null;
     // Get upload details
-    $sqlProduct = "SELECT * FROM farmproduce WHERE product_id = '$id'";
-    $result = mysqli_query($conn, $sqlProduct);
+    $sqlProduct = "SELECT * FROM farmproduce WHERE product_id = ?";
+    $sqlProductParams = array($id);
+    $result = db_query($conn, $sqlProduct, $sqlProductParams);
 
     while($row = mysqli_fetch_array($result))
         {
@@ -775,26 +730,14 @@ if(isset($_POST['submitOther'])){
     // -- Get product details
 
     // Insert into cart table
-    // -- Get ip details
-    if(!isset($_SESSION['user_id'])) { //if not yet logged in
-        if(!empty($_SERVER['HTTP_CLIENT_IP'])){
-            //ip from share internet
-            $ip = $_SERVER['HTTP_CLIENT_IP'];
-        }elseif(!empty($_SERVER['HTTP_X_FORWARDED_FOR'])){
-            //ip pass from proxy
-            $ip = $_SERVER['HTTP_X_FORWARDED_FOR'];
-        }else{
-
-            $ip = $_SERVER['REMOTE_ADDR'];
-        }
-    }else{
-        $ip = $_SESSION['user_id'];
-    }
+    // -- Whose cart is this?
+    $ip = cart_owner();
     date_default_timezone_set("Africa/Lagos");
     $time = date("h:i:sa");
     $date = date("Y.m.d");
-    $sqlCart2 = "INSERT INTO addcart(p_name,p_id,address,price,quantity,date,time) VALUES ('$D_name','$id','$ip','$D_price',1,'$date','$time')";
-    if ($conn->query($sqlCart2) === TRUE) {
+    $sqlCart2 = "INSERT INTO addcart(p_name,p_id,address,price,quantity,date,time) VALUES (?,?,?,?,1,?,?)";
+    $sqlCart2Params = array($D_name, $id, $ip, $D_price, $date, $time);
+    if ($D_name !== null && db_query($conn, $sqlCart2, $sqlCart2Params) === TRUE) {
         echo "
             <script>
                 $(function(){
@@ -809,7 +752,7 @@ if(isset($_POST['submitOther'])){
             </script>
         ";
     } else {
-        echo "Error: " . $sqlCart . "<br>" . $conn->error;
+        echo "Something went wrong. Please try again later.";
     }
 
 }

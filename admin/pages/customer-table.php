@@ -1,12 +1,4 @@
-<?php
-if(empty($_SESSION)){ // if the session not yet started
-   session_start();
-}
-if(!isset($_SESSION['AdminId'])) { //if not yet logged in
-   header("Location:login.php?Not logged in");// send to login page
-   exit;
-}
-?>
+<?php require_once __DIR__ . "/auth.php"; ?>
 <!DOCTYPE html>
 <html lang="en">
 
@@ -99,8 +91,8 @@ if(!isset($_SESSION['AdminId'])) { //if not yet logged in
                                                         
                                                         echo '
                                                     <tr class="odd gradeX">
-                                                       <td>'.$id.'</td> <td>'.$row["name"].'</td>
-                                                        <td>'.$row["email"].'</td>
+                                                       <td>'.$id.'</td> <td>'.e($row["name"]).'</td>
+                                                        <td>'.e($row["email"]).'</td>
                                                         
                                                         <td class="row">
                                                             <div class="pp__btn col-sm-6 p-2">

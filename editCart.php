@@ -1,16 +1,11 @@
 <?php
-require"db-conn.php";
-$id=mysqli_real_escape_string($conn,$_POST["id"]);
-$num=mysqli_real_escape_string($conn,$_POST["num-product1"]);
-echo $id;
-echo $num;
-$sql = "UPDATE addcart SET quantity = '$num' WHERE id = '$id'";
+require "db-conn.php";
+start_secure_session();
 
-if ($conn->query($sql) === TRUE) {
-    //header("Location:shop-cart.php?Updated successfully");
-} else {
-    echo "Error updating record: " . $conn->error;
+if ($_SERVER["REQUEST_METHOD"] !== "POST" || !isset($_POST["id"], $_POST["num-product1"])) {
+    http_response_code(400);
+    die("Bad request");
 }
-
-
-?>
+if (update_cart_line($conn, $_POST["id"], $_POST["num-product1"]) !== true) {
+    echo "Something went wrong. Please try again later.";
+}

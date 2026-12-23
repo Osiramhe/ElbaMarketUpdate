@@ -1,11 +1,7 @@
-
 <?php
-$dbServerName = "localhost";
-$dbUserName ="root";
-$dbPassword = "";
-$dbName = "elbamarket";
-
-$connProduce = mysqli_connect($dbServerName, $dbUserName, $dbPassword, $dbName);
+require_once __DIR__ . "/../pages/auth.php";
+require __DIR__ . "/../../db-conn.php";
+require_once __DIR__ . "/../pages/upload.php";
 
 
 // define variables and set to empty values
@@ -90,45 +86,20 @@ function test_input($data) {
   return $data;
 }
     if (isset($_POST["addProduct"])){
-        $file = $_FILES['p_image'];
-        $fileName = $_FILES['p_image']['name'];
-        $fileTmpName = $_FILES['p_image']['tmp_name'];
-        $fileSize = $_FILES['p_image']['size'];
-        $fileError = $_FILES['p_image']['error'];
-        $fileType = $_FILES['p_image']['type'];
-
-        $fileExt = explode('.', $fileName);
-        $fileActualExt = strtolower(end($fileExt));
-
-        $allowed = array('jpg', 'jpeg', 'png', 'jfif');
-
-        if (in_array($fileActualExt, $allowed)){
-            if($fileError === 0){
-                if ($fileSize < 10000000000){
-                    $p_image = uniqid('', true).".".$fileActualExt;
-                    $fileDest = "../pages/uploads/".$p_image;
-                    move_uploaded_file($fileTmpName, $fileDest);
-                } else {
-                    echo "File size is more than the required";
-                }
-            } else {
-                echo "There was an error uploading your file";
-            }
-        } else{
-            echo "You can not upload files of this type!";
-        }
+        $p_image = save_product_image($_FILES["p_image"]);
         
     }
                     
 if ($p_nameErr != "" && $p_categoryErr != "" && $p_priceErr != "" && $p_packagingErr != "" && $p_ratingErr != "" && $p_descriptionErr != "" && $p_locationErr != "" && $p_quantityErr != "" && $p_imageErr != ""){
     $date = date("y/m/d");echo "Hello";
     $time = date("h:i:sa");
-    $sql = "INSERT INTO farmproduce(name, category, price, packaging, image, location, rating, quantity, description, date, time) VALUES ('$p_name','$p_category','$p_price','$p_packaging','$p_image','$p_location','$p_rating','$p_quantity','$p_description','$date','$time')";
-    if ($connProduce->query($sql) === TRUE) {
+    $sql = "INSERT INTO farmproduce(name, category, price, packaging, image, location, rating, quantity, description, date, time) VALUES (?,?,?,?,?,?,?,?,?,?,?)";
+    $sqlParams = array($p_name, $p_category, $p_price, $p_packaging, $p_image, $p_location, $p_rating, $p_quantity, $p_description, $date, $time);
+    if (db_query($connProduce, $sql, $sqlParams) === TRUE) {
         echo "New record created successfully";
         header("Location:../pages/menu-details.php?uploadsuccess");
     } else {
-        echo "Error: " . $sql . "<br>" . $connProduce->error;
+        echo "Something went wrong. Please try again later.";
     }
 }else{
     echo "Unsuccessful";

@@ -1,5 +1,6 @@
+<?php require_once __DIR__ . "/auth.php"; ?>
 <?php
-session_start();
+start_secure_session();
 ?>
 <!doctype html>
 <html class="no-js" lang="zxx">
@@ -149,7 +150,7 @@ session_start();
                                                 <div class="menu__grid__item wow fadeInLeft">
                                                     <div class="menu__grid__thumb">
                                                         <a href="menu-details.html">
-                                                            <img src="../../admin/pages/uploads/'.$row["image"].'" alt="grid item images" style="max-height:230px;min-height:230px">
+                                                            <img src="../../admin/pages/uploads/'.e($row["image"]).'" alt="grid item images" style="max-height:230px;min-height:230px">
                                                         </a>
                                                         <div class="grid__item__offer">
                                                             <span>Special</span>
@@ -158,11 +159,11 @@ session_start();
                                                     </div>
                                                     <div class="menu__grid__inner">
                                                         <div class="menu__grid__details" style="max-height:227px;min-height:227px;overflow:hidden">
-                                                            <h2><a href="menu-details.html">'.$row["name"].'</a></h2>
+                                                            <h2><a href="menu-details.html">'.e($row["name"]).'</a></h2>
                                                             <ul class="grid__prize__list">
-                                                                <li>#'.$row["price"].'</li>
+                                                                <li>#'.e($row["price"]).'</li>
                                                             </ul>
-                                                            <p>'.$row["brief"].'</p>
+                                                            <p>'.e($row["brief"]).'</p>
                                                         </div>
                                                         <div class="grid__addto__cart__btn mb-3">
                                                             <a href="menu-details.php">Buy Now</a>
@@ -187,10 +188,10 @@ session_start();
                                                     </div>
                                                     <div class="menu__grid__inner">
                                                         <div class="menu__grid__details">
-                                                            <h2><a href="menu-details.html">'.$row["name"].'</a></h2>
-                                                            <ul class="grid__prize__list"> <li>'.$row["price"].'</li>
+                                                            <h2><a href="menu-details.html">'.e($row["name"]).'</a></h2>
+                                                            <ul class="grid__prize__list"> <li>'.e($row["price"]).'</li>
                                                             </ul>
-                                                            <p>'.$row["brief"].'</p>
+                                                            <p>'.e($row["brief"]).'</p>
                                                         </div>
                                                         <div class="grid__addto__cart__btn mb-3">
                                                             <a href="menu-details.php">Buy Now</a>
@@ -296,7 +297,7 @@ session_start();
 	</div><!-- //Main wrapper -->
 
 	<!-- JS Files -->
-	<script src="../../js/vendor/jquery-3.2.1.min.js"></script>
+	<script src="../../vendor/jquery/jquery-3.7.1.min.js"></script>
 	<script src="../../js/popper.min.js"></script>
 	<script src="../../js/bootstrap.min.js"></script>
 	<script src="../../js/plugins.js"></script>

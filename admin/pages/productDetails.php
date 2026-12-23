@@ -1,17 +1,10 @@
-<?php
-if(empty($_SESSION)){ // if the session not yet started
-   session_start();
-}
-if(!isset($_SESSION['AdminId'])) { //if not yet logged in
-   header("Location:login.php?Not logged in");// send to login page
-   exit;
-}
-?>
+<?php require_once __DIR__ . "/auth.php"; ?>
 <?php
 include "db-conn.php";
 $id=$_GET['id'];
-$sql = "SELECT * FROM farmproduce WHERE image = '$id'";
-$result = mysqli_query($conn, $sql);
+$sql = "SELECT * FROM farmproduce WHERE image = ?";
+$sqlParams = array($id);
+$result = db_query($conn, $sql, $sqlParams);
 
 while($row = mysqli_fetch_array($result))
     {
@@ -33,8 +26,9 @@ while($row = mysqli_fetch_array($result))
 
 // Getting farmer's details
 
-$sqlFarmers = "SELECT * FROM farmers WHERE farmer_id = '$id'";
-$resultFarmers = mysqli_query($conn, $sqlFarmers);
+$sqlFarmers = "SELECT * FROM farmers WHERE farmer_id = ?";
+$sqlFarmersParams = array($id);
+$resultFarmers = db_query($conn, $sqlFarmers, $sqlFarmersParams);
 
 while($rowFarmers = mysqli_fetch_array($resultFarmers))
     {
@@ -103,12 +97,12 @@ while($rowFarmers = mysqli_fetch_array($resultFarmers))
                 <div class="col-md-6">
                     <div class="row">
                         <div class="col-lg-12">
-                            <img src="uploads/<?php echo $_SESSION["D_image"] ?>" alt="images">
+                            <img src="uploads/<?php echo e($_SESSION["D_image"]); ?>" alt="images">
                         </div>
                         <div class="col-lg-12 pl-4">
                             <h3 class="text-muted ml-5 mt-3">Description</h3>
                             <p>
-                                <?php echo $_SESSION["D_description"] ?>
+                                <?php echo e($_SESSION["D_description"]); ?>
                             </p>
                         </div>
                     </div>
@@ -119,11 +113,11 @@ while($rowFarmers = mysqli_fetch_array($resultFarmers))
                             <div class="row">
                                 <div class="col-xs-6">
                                     <label for="name" style="font-size:1.4em" class="text-muted mt-3">Name</label>
-                                    <input type="text" readonly class="form-control" value="<?php echo $_SESSION["D_name"] ?>" style="font-size:1.4em" id="name">
+                                    <input type="text" readonly class="form-control" value="<?php echo e($_SESSION["D_name"]); ?>" style="font-size:1.4em" id="name">
                                 </div>
                                 <div class="col-xs-6">
                                     <label for="location" style="font-size:1.4em" class="text-muted mt-3">Location</label>
-                                    <input type="text" readonly class="form-control" value="<?php echo $_SESSION["D_location"] ?>" style="font-size:1.4em" id="location">
+                                    <input type="text" readonly class="form-control" value="<?php echo e($_SESSION["D_location"]); ?>" style="font-size:1.4em" id="location">
                                 </div>
                             </div>
                         </div>
@@ -131,11 +125,11 @@ while($rowFarmers = mysqli_fetch_array($resultFarmers))
                             <div class="row">
                                 <div class="col-xs-6">
                                     <label for="cat" style="font-size:1.4em" class="text-muted mt-3">Category</label>
-                                    <input type="text" readonly class="form-control" value="<?php echo $_SESSION["D_category"] ?>" style="font-size:1.4em" id="cat">
+                                    <input type="text" readonly class="form-control" value="<?php echo e($_SESSION["D_category"]); ?>" style="font-size:1.4em" id="cat">
                                 </div>
                                 <div class="col-xs-6">
                                     <label for="available" style="font-size:1.4em" class="text-muted mt-3">Available</label>
-                                    <input type="text" readonly class="form-control" value="<?php echo $_SESSION["D_quantity"] ?>" style="font-size:1.4em" id="available">
+                                    <input type="text" readonly class="form-control" value="<?php echo e($_SESSION["D_quantity"]); ?>" style="font-size:1.4em" id="available">
                                 </div>
                             </div>
                         </div>
@@ -143,18 +137,18 @@ while($rowFarmers = mysqli_fetch_array($resultFarmers))
                             <div class="row">
                                 <div class="col-xs-6">
                                     <label for="cat" style="font-size:1.4em" class="text-muted mt-3">Category</label>
-                                    <input type="text" readonly class="form-control" value="<?php echo $_SESSION["D_farmer_name"] ?>" style="font-size:1.4em" id="cat">
+                                    <input type="text" readonly class="form-control" value="<?php echo e($_SESSION["D_farmer_name"]); ?>" style="font-size:1.4em" id="cat">
                                 </div>
                                 <div class="col-xs-6">
                                     <label for="available" style="font-size:1.4em" class="text-muted mt-3">Available</label>
-                                    <input type="text" readonly class="form-control" value="<?php echo $_SESSION["D_farmer_location"] ?>" style="font-size:1.4em" id="available">
+                                    <input type="text" readonly class="form-control" value="<?php echo e($_SESSION["D_farmer_location"]); ?>" style="font-size:1.4em" id="available">
                                 </div>
                             </div>
                         </div>
                         <div class="col-lg-12 p-2">
-                            <input type="text" readonly value="#<?php echo $_SESSION["D_price"] ?>" style="font-size:1.4em;width:40%;">
+                            <input type="text" readonly value="#<?php echo e($_SESSION["D_price"]); ?>" style="font-size:1.4em;width:40%;">
                             <i>per</i>
-                            <input type="text" readonly value="<?php echo $_SESSION["D_packaging"] ?>" style="font-size:1.4em;width:40%;">
+                            <input type="text" readonly value="<?php echo e($_SESSION["D_packaging"]); ?>" style="font-size:1.4em;width:40%;">
                         </div>
                         <div class="col-lg-12 p-2">
                             <div class="row">
@@ -171,10 +165,10 @@ while($rowFarmers = mysqli_fetch_array($resultFarmers))
                                             ?>
                             </ul>
                                 <div class="col-xs-3">
-                                    <input type="text" readonly value="<?php echo $_SESSION["D_date"] ?>" class="form-control">
+                                    <input type="text" readonly value="<?php echo e($_SESSION["D_date"]); ?>" class="form-control">
                                 </div>
                                 <div class="col-xs-3">
-                                    <input type="text" readonly value="<?php echo $_SESSION["D_time"] ?>" class="form-control">
+                                    <input type="text" readonly value="<?php echo e($_SESSION["D_time"]); ?>" class="form-control">
                                 </div>
                             </div>
                         </div>

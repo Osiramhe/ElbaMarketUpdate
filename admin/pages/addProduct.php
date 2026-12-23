@@ -1,14 +1,7 @@
-<?php
-if(empty($_SESSION)){ // if the session not yet started
-   session_start();
-}
-if(!isset($_SESSION['AdminId'])) { //if not yet logged in
-   header("Location:login.php?Not logged in");// send to login page
-   exit;
-}
-?>
+<?php require_once __DIR__ . "/auth.php"; ?>
 <?php
 include "db-conn.php";
+require_once "upload.php";
 //Change Image
 function chgImage($connProduce){
     $outImage = '';
@@ -19,8 +12,9 @@ function chgImage($connProduce){
 
 $id = $_GET["id"];
                     
-$sqlfarm = "SELECT * FROM farmers WHERE farmer_id = '$id'";
-$resultfarm = mysqli_query($connProduce, $sqlfarm);
+$sqlfarm = "SELECT * FROM farmers WHERE farmer_id = ?";
+$sqlfarmParams = array($id);
+$resultfarm = db_query($connProduce, $sqlfarm, $sqlfarmParams);
 
 while($rowfarm = mysqli_fetch_array($resultfarm))
 {
@@ -91,39 +85,16 @@ if (isset($_POST['addProduct'])) {
     
     // Image Uploader
      if (isset($_POST["addProduct"])){
-        $file = $_FILES['p_image'];
-        $fileName = $_FILES['p_image']['name'];
-        $fileTmpName = $_FILES['p_image']['tmp_name'];
-        $fileSize = $_FILES['p_image']['size'];
-        $fileError = $_FILES['p_image']['error'];
-        $fileType = $_FILES['p_image']['type'];
-
-        $fileExt = explode('.', $fileName);
-        $fileActualExt = strtolower(end($fileExt));
-
-        $allowed = array('jpg', 'jpeg', 'png', 'jfif');
-
-        if (in_array($fileActualExt, $allowed)){
-            if($fileError === 0){
-                if ($fileSize < 10000000000000){
-                    $p_image = uniqid('', true).".".$fileActualExt;
-                    $fileDest = "../pages/uploads/".$p_image;
-                    move_uploaded_file($fileTmpName, $fileDest);
-                } else {
-                    echo "File size is more than the required";
-                }
-            } else {
-                echo "There was an error uploading your file";
-            }
-        } else{
-            echo "You can not upload files of this type!";
+        $p_image = save_product_image($_FILES["p_image"]);
+        if ($p_image === "") {
+            $p_imageErr = " Please choose a JPG or PNG image under 5 MB.";
         }
 
     }    
     // --Image Uploader
     
     // Inserting data into the database
-    if ($p_nameErr == "" && $p_categoryErr == "" && $p_priceErr == "" && $p_packagingErr == "" && $p_ratingErr == "" && $p_descriptionErr == "" && $p_locationErr == "" && $p_quantityErr == ""){
+    if ($p_imageErr == "" && $p_nameErr == "" && $p_categoryErr == "" && $p_priceErr == "" && $p_packagingErr == "" && $p_ratingErr == "" && $p_descriptionErr == "" && $p_locationErr == "" && $p_quantityErr == ""){
         date_default_timezone_set("Africa/Lagos");
         $date = date("y/m/d");
         $time = date("h:i:sa");
@@ -132,12 +103,13 @@ if (isset($_POST['addProduct'])) {
         
             // Insert Statement into farmproduce table
             $id2 = $_SESSION["Farm_id"];
-            $sql = "INSERT INTO farmproduce(name, category, price, packaging, image, location, rating, quantity, description, date, time, product_id,farmer_id) VALUES ('$p_name','$p_category','$p_price','$p_packaging','$p_image','$p_location','$p_rating','$p_quantity','$p_description','$date','$time', '$product_id','$id2')";
+            $sql = "INSERT INTO farmproduce(name, category, price, packaging, image, location, rating, quantity, description, date, time, product_id,farmer_id) VALUES (?,?,?,?,?,?,?,?,?,?,?, ?,?)";
+            $sqlParams = array($p_name, $p_category, $p_price, $p_packaging, $p_image, $p_location, $p_rating, $p_quantity, $p_description, $date, $time, $product_id, $id2);
             // --Insert Statement
-            if ($connProduce->query($sql) === TRUE) {
+            if (db_query($connProduce, $sql, $sqlParams) === TRUE) {
                 header("Location:adminProduct.php?New record created successfully");
             } else {
-                echo "Error: " . $sql . "<br>" . $connProduce->error;
+                echo "Something went wrong. Please try again later.";
             }
         
 
@@ -219,6 +191,7 @@ function test_input($data) {
 
 
                     <form action="<?php echo htmlspecialchars($_SERVER["PHP_SELF"]);?>" method="post" enctype="multipart/form-data">
+<?php echo csrf_field(); ?>
                     <div class="container-fluid">
                         <div class="row">
                             <div class="col-md-6">
@@ -235,7 +208,7 @@ function test_input($data) {
                                             <input type="text" name="p_name" class="form-control mt-3" placeholder="Product Name" required="require" data-validation-required-message="Please enter the product name."> 
                                             </label>
                                             <label> <span style="font-size:1.4em;">Product Location</span>
-                                            <input type="text" name="p_location" class="form-control mt-3" value="<?php echo $_SESSION["Farm_location"] ?>" readonly> 
+                                            <input type="text" name="p_location" class="form-control mt-3" value="<?php echo e($_SESSION["Farm_location"]); ?>" readonly> 
                                             </label>
                                             <ul class="food__dtl__prize d-flex">
                                                 <li>
@@ -247,12 +220,13 @@ function test_input($data) {
         <!-- category selector -->
         <?php
         include "db-conn.php";
+require_once "upload.php";
         function fill_Kilo ($conn){
             $output = '';
             $sqlKilo = "SELECT * FROM kilo";
             $resultKilo = $conn->query($sqlKilo);
             while ($rowKilo = mysqli_fetch_array($resultKilo)){
-                $output .= '<option value="'.$rowKilo["kilo"].'">'.$rowKilo["kilo"].'</option>';
+                $output .= '<option value="'.e($rowKilo["kilo"]).'">'.e($rowKilo["kilo"]).'</option>';
             }
             return $output;
         }
@@ -286,12 +260,13 @@ function test_input($data) {
         <!-- category selector -->
         <?php
         include "db-conn.php";
+require_once "upload.php";
         function fill_category ($conn){
             $output = '';
             $sqlCat = "SELECT * FROM category";
             $resultCat = $conn->query($sqlCat);
             while ($rowCat = mysqli_fetch_array($resultCat)){
-                $output .= '<option value="'.$rowCat["category_value"].'">'.$rowCat["category_name"].'</option>';
+                $output .= '<option value="'.e($rowCat["category_value"]).'">'.e($rowCat["category_name"]).'</option>';
             }
             return $output;
         }

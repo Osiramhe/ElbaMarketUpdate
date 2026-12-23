@@ -1,14 +1,4 @@
-<?php
-if(empty($_SESSION)){ // if the session not yet started
-   session_start();
-}
-/*
-if(!isset($_SESSION['AdminId'])) { //if not yet logged in
-   header("Location:login.php?Not logged in");// send to login page
-   exit;
-}
-*/
-?>
+<?php require_once __DIR__ . "/auth.php"; ?>
 <!DOCTYPE html>
 <html lang="en">
 
@@ -108,17 +98,17 @@ if(!isset($_SESSION['AdminId'])) { //if not yet logged in
                                                         
                                                         echo '
                                                     <tr class="odd gradeX">
-                                                        <td>'.$row["username"].'</td>
-                                                        <td>'.$row["email"].'</td>
-                                                        <td>'.$row["product_name"].'</td>
-                                                        <td class="center">'.$row["quantity"].'</td>
-                                                        <td class="center">&#8358 '.$row["total"].'</td>
-                                                        <td class="center">'.$row["date"].'</td>
+                                                        <td>'.e($row["username"]).'</td>
+                                                        <td>'.e($row["email"]).'</td>
+                                                        <td>'.e($row["product_name"]).'</td>
+                                                        <td class="center">'.e($row["quantity"]).'</td>
+                                                        <td class="center">&#8358 '.e($row["total"]).'</td>
+                                                        <td class="center">'.e($row["date"]).'</td>
                                                         
-                                                        <td class="center">'.$row["time"].'</td>
-                                                        <td>'.$row["home"].'</td>
-                                                        <td>'.$row["town"].'</td>
-                                                        <td>'.$row["state"].'</td>
+                                                        <td class="center">'.e($row["time"]).'</td>
+                                                        <td>'.e($row["home"]).'</td>
+                                                        <td>'.e($row["town"]).'</td>
+                                                        <td>'.e($row["state"]).'</td>
                                                     </tr>
                                                         
                                                         ';

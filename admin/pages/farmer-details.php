@@ -1,18 +1,11 @@
-<?php
-if(empty($_SESSION)){ // if the session not yet started
-   session_start();
-}
-if(!isset($_SESSION['AdminId'])) { //if not yet logged in
-   header("Location:login.php?Not logged in");// send to login page
-   exit;
-}
-?>
+<?php require_once __DIR__ . "/auth.php"; ?>
 <?php
 include "db-conn.php";
 // Selecting farmers's details
 $id=$_GET['id'];
-$sqlFarmer = "SELECT * FROM farmers WHERE farmer_id = '$id'";
-$resultFarmer = mysqli_query($conn, $sqlFarmer);
+$sqlFarmer = "SELECT * FROM farmers WHERE farmer_id = ?";
+$sqlFarmerParams = array($id);
+$resultFarmer = db_query($conn, $sqlFarmer, $sqlFarmerParams);
 
 while($rowFarmer = mysqli_fetch_array($resultFarmer))
     {
@@ -33,15 +26,16 @@ function fill_category ($conn){
     $sqlCat = "SELECT * FROM category";
     $resultCat = $conn->query($sqlCat);
     while ($rowCat = mysqli_fetch_array($resultCat)){
-        $output .= '<option value="'.$rowCat["category_value"].'">'.$rowCat["category_name"].'</option>';
+        $output .= '<option value="'.e($rowCat["category_value"]).'">'.e($rowCat["category_name"]).'</option>';
     }
     return $output;
 }
 function fill_product ($conn){
     $id=$_GET['id'];
     $output = '';
-    $sqlProduct = "SELECT * FROM farmproduce WHERE farmer_id = '$id'";
-    $resultProduct = $conn->query($sqlProduct);
+    $sqlProduct = "SELECT * FROM farmproduce WHERE farmer_id = ?";
+    $sqlProductParams = array($id);
+    $resultProduct = db_query($conn, $sqlProduct, $sqlProductParams);
     while ($row = mysqli_fetch_array($resultProduct)){
         $output .= '
         <!-- Start Single Popular Food -->
@@ -49,15 +43,15 @@ function fill_product ($conn){
              <div class="popular__food">
                 <div class="pp_food__thumb">
                    <a href="menu-details.html">
-                   <img src="uploads/'.$row["image"].'" alt="popular food" height="211px">
+                   <img src="uploads/'.e($row["image"]).'" alt="popular food" height="211px">
                    </a>
                    <div class="pp__food__prize" title="Available Quantity">
-                      <span>'.$row["quantity"].'R</span>
+                      <span>'.e($row["quantity"]).'R</span>
                    </div>
                 </div>
                 <div class="pp__food__inner">
                    <div class="pp__food__details">
-                      <h4><a href="menu-details.html">'.$row["name"].'</a></h4>
+                      <h4><a href="menu-details.html">'.e($row["name"]).'</a></h4>
                       <ul class="rating">';
                         $ratingNum = $row["rating"];
                         $chgnum = 0;
@@ -68,7 +62,7 @@ function fill_product ($conn){
                             $chgnum = $chgnum + 1;
                         }
                       $output .= '</ul>
-                       <p>'.$row["price"].' <i>per</i> '.$row["packaging"].'</p>
+                       <p>'.e($row["price"]).' <i>per</i> '.e($row["packaging"]).'</p>
                       <div class="pp__food__bottom d-flex justify-content-between align-items-center">
                          <div class="pp__btn">
                             <a class="food__btn btn--transparent btn__hover--theme btn__hover--theme" href="#">More</a>
@@ -89,16 +83,18 @@ function fill_product ($conn){
     return $output;
 }
 // Total goods
-    $sqlCount = "SELECT * FROM farmproduce WHERE farmer_id = '$id'";
-    $resultCount = $conn->query($sqlCount);
+    $sqlCount = "SELECT * FROM farmproduce WHERE farmer_id = ?";
+    $sqlCountParams = array($id);
+    $resultCount = db_query($conn, $sqlCount, $sqlCountParams);
     $datas = array();
     $count = mysqli_num_rows($resultCount);
     echo $count;
 
 // Sold goods
 
-    $sqlCount = "SELECT * FROM farmproduce WHERE farmer_id = '$id'";
-    $resultCount = $conn->query($sqlCount);
+    $sqlCount = "SELECT * FROM farmproduce WHERE farmer_id = ?";
+    $sqlCountParams = array($id);
+    $resultCount = db_query($conn, $sqlCount, $sqlCountParams);
     $datas = array();
     $count = mysqli_num_rows($resultCount);
     echo $count;
@@ -169,14 +165,14 @@ function fill_product ($conn){
                     <div class="col-xs-6 p-4">
                         <h3>Name: 
                             <input type="text" class="form-control" value="<?php
-                                echo $_SESSION["FarmerName"];
+                                echo e($_SESSION["FarmerName"]);
                             ?>" readonly>
                         </h3>
                     </div>
                     <div class="col-xs-6 p-4">
                         <i>Phone: 
                             <input type="text" class="form-control" value="<?php
-                                echo $_SESSION["FarmerPhone"];
+                                echo e($_SESSION["FarmerPhone"]);
                             ?>" readonly>
                             
                         </i>
@@ -186,7 +182,7 @@ function fill_product ($conn){
                     <div class="col-xs-6 p-4">
                         <h4>Address: 
                             <input type="text" class="form-control" value="<?php
-                                echo $_SESSION["FarmerLocation"];
+                                echo e($_SESSION["FarmerLocation"]);
                             ?>" readonly>
                             
                         </h4>
@@ -194,7 +190,7 @@ function fill_product ($conn){
                     <div class="col-xs-6 p-4">
                         <h4>Farm Size: 
                             <input type="text" class="form-control" value="<?php
-                                echo $_SESSION["FarmerSize"];
+                                echo e($_SESSION["FarmerSize"]);
                             ?>" readonly>
                             
                         </h4>
@@ -205,7 +201,7 @@ function fill_product ($conn){
                     <div class="col-xs-6 p-4">
                         <h4>Products: 
                             <input type="text" class="form-control" value="<?php
-                                echo $_SESSION["FarmerProducts"];
+                                echo e($_SESSION["FarmerProducts"]);
                             ?>" readonly>
                             
                         </h4>
@@ -325,7 +321,7 @@ function fill_product ($conn){
                 $.ajax({
                     url:"loadProduct.php",
                     method:"POST",
-                    data:{category_value:category_value},
+                    data:{category_value:category_value, csrf:"<?php echo csrf_token(); ?>"},
                     success:function(data){
                         $('product').html(data);
                     }

@@ -1,11 +1,5 @@
 <?php
-if(empty($_SESSION)){ // if the session not yet started
-   session_start();
-}
-if(!isset($_SESSION['AdminId'])) { //if not yet logged in
-   header("Location:login.php?Not logged in");// send to login page
-   exit;
-}
+require_once __DIR__ . "/auth.php";
 if ($_SESSION["welcome"] != ""){
     $welcome = $_SESSION["welcome"];
     echo "<script type='text/javascript'>alert('$welcome');</script>";
@@ -20,7 +14,7 @@ function fill_category ($conn){
     $sqlCat = "SELECT * FROM category";
     $resultCat = $conn->query($sqlCat);
     while ($rowCat = mysqli_fetch_array($resultCat)){
-        $output .= '<option value="'.$rowCat["category_value"].'">'.$rowCat["category_name"].'</option>';
+        $output .= '<option value="'.e($rowCat["category_value"]).'">'.e($rowCat["category_name"]).'</option>';
     }
     return $output;
 }
@@ -35,23 +29,23 @@ function fill_product ($conn){
              <div class="popular__food">
                 <div class="pp_food__thumb">
                    <a href="menu-details.html">
-                   <img src="uploads/'.$row["image"].'" alt="popular food" height="211px">
+                   <img src="uploads/'.e($row["image"]).'" alt="popular food" height="211px">
                    </a>
                    <div class="pp__food__prize" title="Available Quantity">
-                      <span>'.$row["quantity"].'</span>
+                      <span>'.e($row["quantity"]).'</span>
                    </div>
                 </div>
                 <div class="pp__food__inner">
                    <div class="pp__food__details">
-                      <h4><a href="menu-details.html">'.$row["name"].'</a></h4>
-                       <p>&#8358 '.$row["price"].' <i>per</i> '.$row["packaging"].' kg</p>
+                      <h4><a href="menu-details.html">'.e($row["name"]).'</a></h4>
+                       <p>&#8358 '.e($row["price"]).' <i>per</i> '.e($row["packaging"]).' kg</p>
                       <div class="pp__food__bottom d-flex justify-content-between align-items-center">
                          <div class="pp__btn">
                             <a class="food__btn btn--transparent btn__hover--theme btn__hover--theme" href="#">More</a>
                          </div>
                          <ul class="pp__meta d-flex">
-                            <li><a href="editProduct.php?id='.$row["product_id"].'"><i class="fa  fa-file-text-o"></i>Edit</a></li>
-                            <li><a href="deleteProduce.php?id='.$row["ID"].'"><i class="fa fa-trash-o"></i>Delete</a></li>
+                            <li><a href="editProduct.php?id='.e($row["product_id"]).'"><i class="fa  fa-file-text-o"></i>Edit</a></li>
+                            <li><a href="deleteProduce.php?id='.e($row["ID"]).'&csrf='.csrf_token().'"><i class="fa fa-trash-o"></i>Delete</a></li>
                          </ul>
                       </div>
                    </div>
@@ -130,7 +124,7 @@ function fill_product ($conn){
                     <label for="cat" class="m-3">Category</label>
                     <a href="#" class="btn btn-danger accountbox-trigger m-2">New Category</a>
                     <a href="addDeliveryRate.php" class="btn btn-success m-2">Add Delivery Cost</a>
-                    <a href="addkilo.php" class="btn btn-primary m-2">Refresh Kilogram</a>
+                    <a href="addkilo.php?csrf=<?php echo csrf_token(); ?>" class="btn btn-primary m-2">Refresh Kilogram</a>
                     <select name="product_category" id="cat" class="form-control">
                         <option selected value="All">All</option>
                         <?php echo fill_category($conn); ?>
@@ -176,12 +170,13 @@ if (empty($_POST["cat_name"])) {
 }
     if ($cat_nameErr ==""){
         $cat_value = $cat_name;
-        $sql = "INSERT INTO category(category_name, category_value) VALUES ('$cat_name','$cat_value')";
+        $sql = "INSERT INTO category(category_name, category_value) VALUES (?,?)";
+        $sqlParams = array($cat_name, $cat_value);
         // --Insert Statement
-        if ($connProduce->query($sql) === TRUE) {
+        if (db_query($connProduce, $sql, $sqlParams) === TRUE) {
             echo "New category created successfully";
         } else {
-            echo "Error: " . $sql . "<br>" . $connProduce->error;
+            echo "Something went wrong. Please try again later.";
         }
     }else{
         echo "Unsuccessful";
@@ -195,9 +190,10 @@ function test_input($data) {
 }          
 ?>
             <form action="<?php echo htmlspecialchars($_SERVER["PHP_SELF"]);?>" method="post">
+<?php echo csrf_field(); ?>
                 <label>
                     Add new Category
-                    <input class="form-control" type="text" placeholder="New Category" name="cat_name" value="<?php echo $cat_name;?>" required>
+                    <input class="form-control" type="text" placeholder="New Category" name="cat_name" value="<?php echo e($cat_name); ?>" required>
                 </label>
                 <button type="submit" name="addCategory" class="btn btn-success">Add</button>
             </form>
@@ -232,9 +228,9 @@ function fill_catTable ($conn){
             <tr class="odd gradeX">
             <form action="" method="POST">
                 <td>'.$IncID.'</td>
-                <td>'.$row["category_name"].'</td>
+                <td>'.e($row["category_name"]).'</td>
                 <td class="center">
-                    <a href="deleteCat.php?id='.$row["id"].'" class="btn btn-danger">Delete</a>
+                    <a href="deleteCat.php?id='.e($row["id"]).'&csrf='.csrf_token().'" class="btn btn-danger">Delete</a>
                 </td>
             </form>
             </tr>
@@ -302,7 +298,7 @@ function fill_catTable ($conn){
                 $.ajax({
                     url:"loadProduct.php",
                     method:"POST",
-                    data:{category_value:category_value},
+                    data:{category_value:category_value, csrf:"<?php echo csrf_token(); ?>"},
                     success:function(data){
                         $('product').html(data);
                     }
@@ -318,7 +314,7 @@ function fill_catTable ($conn){
                 $.ajax({
                     url: "category.php",
                     method:"POST",
-                    data:{cat_value:cat_value},
+                    data:{cat_value:cat_value, csrf:"<?php echo csrf_token(); ?>"},
                     success: function(data){
                         $("#show_product").html(data);
                     }

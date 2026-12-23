@@ -1,12 +1,4 @@
-<?php
-if(empty($_SESSION)){ // if the session not yet started
-   session_start();
-}
-if(!isset($_SESSION['AdminId'])) { //if not yet logged in
-   header("Location:login.php?Not logged in");// send to login page
-   exit;
-}
-?>
+<?php require_once __DIR__ . "/auth.php"; ?>
 <?php
 include "db-conn.php";
 function fill_product ($conn){
@@ -17,13 +9,13 @@ function fill_product ($conn){
     while ($row = mysqli_fetch_array($resultProduct)){
         $output .= '
             <tr class="odd gradeX">
-            <form action="editRate.php" method="POST">
+            <form action="editRate.php" method="POST">'.csrf_field().'
                 <td>'.$IncID.'</td>
-                <td class="d-none"><input type="number" value="'.$row["id"].'" class="form-control" name="ID"></td>
-                <td><input type="number" value="'.$row["kilo"].'" class="form-control" name="kilo"></td>
+                <td class="d-none"><input type="number" value="'.e($row["id"]).'" class="form-control" name="ID"></td>
+                <td><input type="number" value="'.e($row["kilo"]).'" class="form-control" name="kilo"></td>
                 <td>
                 <select class="form-control" name="geopolitical" required>
-                    <option value="'.$row["geopolitical"].'" selected>'.$row["geopolitical"].'</option>
+                    <option value="'.e($row["geopolitical"]).'" selected>'.e($row["geopolitical"]).'</option>
                     <option value="North-Central">North-Central</option>
                     <option value="North-East">North-East</option>
                     <option value="North-West">North-West</option>
@@ -33,12 +25,12 @@ function fill_product ($conn){
                     <option value="South-East">South-East</option>
                 </select>
                 </td>
-                <td><input type="number" value="'.$row["cost"].'" class="form-control" name="cost"></td>
+                <td><input type="number" value="'.e($row["cost"]).'" class="form-control" name="cost"></td>
                 <td class="center">
                     <button class="btn btn-primary" type="submit">Edit</button>
                 </td>
                 <td class="center">
-                    <a href="deleteRate.php?id='.$row["id"].'" class="btn btn-danger">Delete</a>
+                    <a href="deleteRate.php?id='.e($row["id"]).'&csrf='.csrf_token().'" class="btn btn-danger">Delete</a>
                 </td>
             </form>
             </tr>
@@ -90,8 +82,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     if ($geopolitical_Err == "" && $cost_Err == "" && $kg_Err == ""){
         
         /// Checking if data already exist
-        $sqlCheck = "SELECT * FROM adddelivery WHERE geopolitical = '$geopolitical'";
-        $resultCheck = $conn->query($sqlCheck);
+        $sqlCheck = "SELECT * FROM adddelivery WHERE geopolitical = ?";
+        $sqlCheckParams = array($geopolitical);
+        $resultCheck = db_query($conn, $sqlCheck, $sqlCheckParams);
         if ($resultCheck->num_rows > 0) {
             // output data of each row
             while($row = $resultCheck->fetch_assoc()) {
@@ -100,11 +93,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     $exist_Err = "Data already exist";
                 }else{
                     // Inserting into delivery rate table
-                    $sqlRate = "INSERT INTO adddelivery (kilo, geopolitical,cost) VALUES ('$kg','$geopolitical','$cost')";
-                    if ($conn->query($sqlRate) === TRUE) {
+                    $sqlRate = "INSERT INTO adddelivery (kilo, geopolitical,cost) VALUES (?,?,?)";
+                    $sqlRateParams = array($kg, $geopolitical, $cost);
+                    if (db_query($conn, $sqlRate, $sqlRateParams) === TRUE) {
                         header("Location:addDeliveryRate.php?New record created successfully");exit;
                     } else {
-                        echo "Error: " . $sqlRate . "<br>" . $conn->error;
+                        echo "Something went wrong. Please try again later.";
                     }
                     
                 }
@@ -112,11 +106,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
         }else{
             // Inserting into delivery rate table
-            $sqlRate = "INSERT INTO adddelivery (kilo, geopolitical,cost) VALUES ('$kg','$geopolitical','$cost')";
-            if ($conn->query($sqlRate) === TRUE) {
+            $sqlRate = "INSERT INTO adddelivery (kilo, geopolitical,cost) VALUES (?,?,?)";
+            $sqlRateParams = array($kg, $geopolitical, $cost);
+            if (db_query($conn, $sqlRate, $sqlRateParams) === TRUE) {
                 header("Location:addDeliveryRate.php?New record created successfully");exit;
             } else {
-                echo "Error: " . $sqlRate . "<br>" . $conn->error;
+                echo "Something went wrong. Please try again later.";
             }
         }
 
@@ -187,6 +182,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         <div id="page-wrapper">
             <div class="row">
                 <form action="<?php echo htmlspecialchars($_SERVER["PHP_SELF"]);?>" method="post" enctype="multipart/form-data">
+<?php echo csrf_field(); ?>
                     <div class="col-xs-6">
                         <label>
                             <h3>Per Kilogram</h3>
@@ -224,10 +220,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                         <button class="btn btn-primary btn-lg" type="submit" name="addDeliveryCost">Submit</button>
                     </div>
                     <div class="col-xs-6 mt-3">
-                        <a href="addkilo.php" class="btn btn-success">Refresh Kilogram</a>
+                        <a href="addkilo.php?csrf=<?php echo csrf_token(); ?>" class="btn btn-success">Refresh Kilogram</a>
                     </div>
                     <div class="col-xs-6 mt-3">
-                        <a href="addkiloDelete.php" class="btn btn-danger">Format Kg table</a>
+                        <a href="addkiloDelete.php?csrf=<?php echo csrf_token(); ?>" class="btn btn-danger">Format Kg table</a>
                     </div>
                     <div class = "farmerErr">
                         <?php echo $exist_Err; ?>
@@ -299,12 +295,13 @@ if (empty($_POST["cat_name"])) {
 }
     if ($cat_nameErr ==""){
         $cat_value = $cat_name;
-        $sql = "INSERT INTO category(category_name, category_value) VALUES ('$cat_name','$cat_value')";
+        $sql = "INSERT INTO category(category_name, category_value) VALUES (?,?)";
+        $sqlParams = array($cat_name, $cat_value);
         // --Insert Statement
-        if ($connProduce->query($sql) === TRUE) {
+        if (db_query($connProduce, $sql, $sqlParams) === TRUE) {
             echo "New category created successfully";
         } else {
-            echo "Error: " . $sql . "<br>" . $connProduce->error;
+            echo "Something went wrong. Please try again later.";
         }
     }else{
         echo "Unsuccessful";
@@ -318,9 +315,10 @@ function test_input($data) {
 }          
 ?>
             <form action="<?php echo htmlspecialchars($_SERVER["PHP_SELF"]);?>" method="post">
+<?php echo csrf_field(); ?>
                 <label>
                     Add new Category
-                    <input class="form-control" type="text" placeholder="New Category" name="cat_name" value="<?php echo $cat_name;?>" required>
+                    <input class="form-control" type="text" placeholder="New Category" name="cat_name" value="<?php echo e($cat_name); ?>" required>
                 </label>
                 <button type="submit" name="addCategory" class="btn btn-success">Add</button>
             </form>
@@ -369,7 +367,7 @@ function test_input($data) {
                 $.ajax({
                     url:"loadProduct.php",
                     method:"POST",
-                    data:{category_value:category_value},
+                    data:{category_value:category_value, csrf:"<?php echo csrf_token(); ?>"},
                     success:function(data){
                         $('product').html(data);
                     }
