@@ -1,5 +1,6 @@
+<?php require_once __DIR__ . "/auth.php"; ?>
 <?php
-session_start();
+start_secure_session();
 
 
 ?>
@@ -119,6 +120,7 @@ session_start();
                 <div class="row">
                     <div class="col-lg-12 col-md-12 col-sm-12">
                         <form action="../database/addProduct.php" method="post" enctype="multipart/form-data">
+<?php echo csrf_field(); ?>
                         <div class="food__menu__container">
                             <div class="food__menu__inner d-flex flex-wrap flex-md-nowrap flex-lg-nowrap">
                                 <div class="food__menu__thumb">
@@ -310,7 +312,7 @@ session_start();
 	</div><!-- //Main wrapper -->
 
 	<!-- JS Files -->
-	<script src="../../js/vendor/jquery-3.2.1.min.js"></script>
+	<script src="../../vendor/jquery/jquery-3.7.1.min.js"></script>
 	<script src="../../js/popper.min.js"></script>
 	<script src="../../js/bootstrap.min.js"></script>
 	<script src="../../js/plugins.js"></script>

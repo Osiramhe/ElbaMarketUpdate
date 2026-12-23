@@ -1,12 +1,4 @@
-<?php
-if(empty($_SESSION)){ // if the session not yet started
-   session_start();
-}
-if(!isset($_SESSION['AdminId'])) { //if not yet logged in
-   header("Location:login.php?Not logged in");// send to login page
-   exit;
-}
-?>
+<?php require_once __DIR__ . "/auth.php"; ?>
 <!DOCTYPE html>
 <html lang="en">
 
@@ -107,8 +99,9 @@ if(!isset($_SESSION['AdminId'])) { //if not yet logged in
                                                     // output data of each row
                                                     while($row = $result->fetch_assoc()) {
                                                         $prId = $row["product_id"];
-                                                        $sqlProduce= "SELECT * FROM farmproduce WHERE product_id ='$prId'";
-                                                        $resultProduce = $conn->query($sqlProduce);
+                                                        $sqlProduce = "SELECT * FROM farmproduce WHERE product_id =?";
+                                                        $sqlProduceParams = array($prId);
+                                                        $resultProduce = db_query($conn, $sqlProduce, $sqlProduceParams);
                                                         $resultCheckProduce = mysqli_num_rows($resultProduce);
                                                         if ($resultCheckProduce >0){
                                                             while($rowProduce = $resultProduce->fetch_assoc()){
@@ -118,22 +111,22 @@ if(!isset($_SESSION['AdminId'])) { //if not yet logged in
                                                         if ($row["delivered"] == "Yes"){
                                                             echo '
                                                             <tr class="odd gradeX">
-                                                            <td>'.$row["username"].'</td>
-                                                            <td>'.$row["email"].'</td>
-                                                            <td>'.$row["home"].'</td>
-                                                            <td>'.$row["town"].'</td>
-                                                            <td>'.$row["state"].'</td>
-                                                            <td>'.$row["method"].'</td>
-                                                            <td>'.$_SESSION["P_name"].'</td>
-                                                            <td>'.$row["product_id"].'</td>
-                                                            <td>'.$row["quantity"].'</td>
-                                                            <td class="center">#'.$row["total"].'</td>
-                                                            <td class="center">'.$row["date"].'</td>
+                                                            <td>'.e($row["username"]).'</td>
+                                                            <td>'.e($row["email"]).'</td>
+                                                            <td>'.e($row["home"]).'</td>
+                                                            <td>'.e($row["town"]).'</td>
+                                                            <td>'.e($row["state"]).'</td>
+                                                            <td>'.e($row["method"]).'</td>
+                                                            <td>'.e($_SESSION["P_name"]).'</td>
+                                                            <td>'.e($row["product_id"]).'</td>
+                                                            <td>'.e($row["quantity"]).'</td>
+                                                            <td class="center">#'.e($row["total"]).'</td>
+                                                            <td class="center">'.e($row["date"]).'</td>
 
-                                                            <td class="center">'.$row["time"].'</td>
+                                                            <td class="center">'.e($row["time"]).'</td>
                                                             <td class="row">
                                                             <div class="pp__btn col-xs-6">
-                                                            <a class="btn btn-danger" href="deleteDelivered.php?id='.$row["delivery_id"].'">Delete</a>
+                                                            <a class="btn btn-danger" href="deleteDelivered.php?id='.e($row["delivery_id"]).'">Delete</a>
                                                             </div>
                                                             </td>
                                                             </tr>

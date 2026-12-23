@@ -114,7 +114,7 @@
             echo '
                 <div class="size-w-13 m-b-10">
                     <a href="#" class="dis-block size-a-7 bg-img1 hov4"
-                    style="background-image: url(admin/pages/uploads/'.$row["image"].');"></a>
+                    style="background-image: url(admin/pages/uploads/'.e($row["image"]).');"></a>
                 </div>
             ';
             $incr ++;

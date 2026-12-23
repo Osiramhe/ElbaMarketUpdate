@@ -1,12 +1,4 @@
-<?php
-if(empty($_SESSION)){ // if the session not yet started
-   session_start();
-}
-if(!isset($_SESSION['AdminId'])) { //if not yet logged in
-   header("Location:login.php?Not logged in");// send to login page
-   exit;
-}
-?>
+<?php require_once __DIR__ . "/auth.php"; ?>
 <!DOCTYPE html>
 <html lang="en">
 
@@ -108,15 +100,15 @@ if(!isset($_SESSION['AdminId'])) { //if not yet logged in
                                                         
                                                         echo '
                                                     <tr class="odd gradeX">
-                                                       <td>'.$id.'</td> <td>'.$row["name"].'</td>
-                                                        <td>'.$row["phone"].'</td>
-                                                        <td>'.$row["location"].'</td>
-                                                        <td>'.$row["size"].'</td>
-                                                        <td>'.$row["products"].'</td>
+                                                       <td>'.$id.'</td> <td>'.e($row["name"]).'</td>
+                                                        <td>'.e($row["phone"]).'</td>
+                                                        <td>'.e($row["location"]).'</td>
+                                                        <td>'.e($row["size"]).'</td>
+                                                        <td>'.e($row["products"]).'</td>
                                                         
                                                         <td class="row">
                                                             <div class="pp__btn col-sm-6 p-2">
-                                                            <a class="btn btn-primary" href="farmer-details.php?id='.$row["farmer_id"].'">More</a>
+                                                            <a class="btn btn-primary" href="farmer-details.php?id='.e($row["farmer_id"]).'">More</a>
                                                             </div>
                                                             <div class="pp__btn col-sm-6 p-2">
                                                             <a class="btn btn-danger" href="#">Delete</a>

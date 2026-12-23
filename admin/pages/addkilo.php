@@ -1,14 +1,7 @@
-<?php
-if(empty($_SESSION)){ // if the session not yet started
-   session_start();
-}
-if(!isset($_SESSION['AdminId'])) { //if not yet logged in
-   header("Location:login.php?Not logged in");// send to login page
-   exit;
-}
-?>
+<?php require_once __DIR__ . "/auth.php"; ?>
 <?php
 include "db-conn.php";
+require_csrf();
 $sqlKg = "SELECT * FROM adddelivery";
 $resultKg = $conn->query($sqlKg);
 
@@ -17,19 +10,21 @@ if ($resultKg->num_rows > 0) {
     while($rowKg = $resultKg->fetch_assoc()) {
         /// Check if kg exists in kilo table
         $idKilo = $rowKg["kilo"];
-        $sqlKilo = "SELECT * FROM kilo WHERE kilo = $idKilo";
-        $resultKilo = $conn->query($sqlKilo);
+        $sqlKilo = "SELECT * FROM kilo WHERE kilo = ?";
+        $sqlKiloParams = array($idKilo);
+        $resultKilo = db_query($conn, $sqlKilo, $sqlKiloParams);
 
         if ($resultKilo->num_rows <= 0) { 
             
             $sqlAdd = "INSERT INTO kilo (kilo)
-            VALUES ('$idKilo')";
+            VALUES (?)";
+            $sqlAddParams = array($idKilo);
 
-            if ($conn->query($sqlAdd) === TRUE) {
+            if (db_query($conn, $sqlAdd, $sqlAddParams) === TRUE) {
                 echo "New record created successfully";
                 header("Location:adminProduct.php? Successful");
             } else {
-                echo "Error: " . $sqlAdd . "<br>" . $conn->error;
+                echo "Something went wrong. Please try again later.";
                 header("Location:adminProduct.php? Successful");
             }
             

@@ -1,14 +1,11 @@
 <?php
-session_start();
-require"db-conn.php";
-$id=$_GET['id'];
-$sql = "DELETE FROM addcart WHERE id = $id";
+require "db-conn.php";
+start_secure_session();
+$id = isset($_GET['id']) ? $_GET['id'] : '';
 
-if ($conn->query($sql) === TRUE) {
+// Visitors can only remove lines from their own cart.
+if (db_query($conn, "DELETE FROM addcart WHERE id = ? AND address = ?", array($id, cart_owner())) === true) {
     header("Location:index.php?Deleted successfully");
 } else {
-    echo "Error deleting record: " . $conn->error;
+    echo "Something went wrong. Please try again later.";
 }
-
-
-?>

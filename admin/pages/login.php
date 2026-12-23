@@ -1,11 +1,6 @@
-
- 
 <?php
-
 include "db-conn.php";
-if(empty($_SESSION)){ // if the session not yet started
-   session_start();
-}
+start_secure_session();
 // define variables and set to empty values
 $nameErr = $passwordErr =  "";
 
@@ -19,27 +14,45 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     if (empty($_POST["password"])) {
         $passwordErr = "Password is required";
     } else {
-        $password2 = test_input($_POST["password"]);
-        $name2 = test_input($_POST["name"]);
-        $sqlCheck = "SELECT * FROM admin";
-        
-        $resultCheck = $conn->query($sqlCheck);
-        if ($resultCheck->num_rows > 0) {
-            // output data of each row
-            while($row = $resultCheck->fetch_assoc()) {
-                if ($row["name"] == $name2 && $password2 == $row["password"]){
-                    $_SESSION["welcome"] = "Welcome to ELBAMARKET";
-                    $_SESSION["welcome2"] = "";
-                    header("Location:adminProduct.php?Welcome'.$row[name].'");
-                    $_SESSION["AdminName"] = $row["name"];
-                    $_SESSION["AdminId"] = $row["id"];
-                }else{
-                    $passwordErr ="Incorrect details. Check your email or password";
+        require_csrf();
+        $password2 = trim($_POST["password"]);
+        $name2 = isset($_POST["name"]) ? trim($_POST["name"]) : "";
+        $admin = null;
+        $resultCheck = db_query($conn, "SELECT * FROM admin WHERE name = ? OR name = ?", array($name2, test_input($name2)));
+        while ($resultCheck && ($row = $resultCheck->fetch_assoc())) {
+            $stored = (string) $row["password"];
+            $info = password_get_info($stored);
+            if (!empty($info["algo"])) {
+                $valid = password_verify($password2, $stored) || password_verify(test_input($password2), $stored);
+            } else {
+                // Older rows hold the password in plain text: check it once, then replace it with a hash.
+                $valid = $stored !== "" && (hash_equals($stored, $password2) || hash_equals($stored, test_input($password2)));
+                if ($valid) {
+                    db_query($conn, "UPDATE admin SET password = ? WHERE id = ?", array(password_hash($password2, PASSWORD_DEFAULT), $row["id"]));
+                    $check = db_query($conn, "SELECT password FROM admin WHERE id = ?", array($row["id"]));
+                    $saved = $check ? $check->fetch_assoc() : null;
+                    if (!$saved || !password_verify($password2, $saved["password"])) {
+                        // The column is too short for a hash (needs VARCHAR(255)): do not lock the admin out.
+                        db_query($conn, "UPDATE admin SET password = ? WHERE id = ?", array($stored, $row["id"]));
+                        error_log("admin.password must be VARCHAR(255) so passwords can be hashed");
+                    }
                 }
             }
-        } else {
-            echo "0 results";
+            if ($valid) {
+                $admin = $row;
+                break;
+            }
         }
+        if ($admin) {
+            session_regenerate_id(true);
+            $_SESSION["welcome"] = "Welcome to ELBAMARKET";
+            $_SESSION["welcome2"] = "";
+            $_SESSION["AdminName"] = $admin["name"];
+            $_SESSION["AdminId"] = $admin["id"];
+            header("Location:adminProduct.php");
+            exit;
+        }
+        $passwordErr = "Incorrect details. Check your username or password";
         
     }
     
@@ -98,6 +111,7 @@ function test_input($data) {
                     </div>
                     <div class="panel-body">
                         <form role="form" action="<?php echo htmlspecialchars($_SERVER["PHP_SELF"]);?>" method="post" enctype="multipart/form-data">
+<?php echo csrf_field(); ?>
                             <fieldset>
                                 <div class="form-group">
                                     <input class="form-control" placeholder="Username" name="name" type="text" autofocus required>
